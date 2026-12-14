@@ -1,0 +1,28 @@
+:root {
+  font-family: system-ui, sans-serif;
+  color: #17223b;
+  background: #f2f5fb;
+  line-height: 1.5;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+}
+
+button {
+  padding: 0.4rem 0.75rem;
+  border: 1px solid #bdcbe1;
+  border-radius: 0.5rem;
+  background: #edf3ff;
+  color: #23427a;
+  font: inherit;
+}
+
+button:focus-visible {
+  outline: 2px solid #305bb3;
+  outline-offset: 2px;
+}
