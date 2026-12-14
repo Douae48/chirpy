@@ -1,11 +1,12 @@
 import { Feed } from "./components/Feed";
 import { Header } from "./components/Header";
 import { Layout } from "./components/Layout";
-import { posts } from "./data/seed";
+import { Suggestions } from "./components/Suggestions";
+import { posts, users } from "./data/seed";
 
 function App() {
   return (
-    <Layout header={<Header />} sidebar={<h2>Qui suivre</h2>}>
+    <Layout header={<Header />} sidebar={<Suggestions users={users} />}>
       <Feed posts={posts} />
     </Layout>
   );
