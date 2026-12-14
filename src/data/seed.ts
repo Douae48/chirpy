@@ -29,6 +29,7 @@ export const users: User[] = [alice, bob, lina];
 export const posts: Post[] = [
   {
     id: "p-1",
+    kind: "text",
     author: alice,
     content: "Premier post sur Chirpy !",
     createdAt: "2026-12-14T08:30:00Z",
@@ -37,6 +38,7 @@ export const posts: Post[] = [
   },
   {
     id: "p-2",
+    kind: "text",
     author: bob,
     content: "JSX, c'est juste du JavaScript.",
     createdAt: "2026-12-14T09:10:00Z",
@@ -45,14 +47,18 @@ export const posts: Post[] = [
   },
   {
     id: "p-3",
+    kind: "image",
     author: lina,
     content: "J'ai créé mon premier composant avec des props typées.",
+    imageUrl: "/images/chirpy.png",
+    imageAlt: "Illustration de React et Vite",
     createdAt: "2026-12-14T09:20:00Z",
     likes: 12,
     comments: 2,
   },
   {
     id: "p-4",
+    kind: "text",
     author: alice,
     content: "Avec children, je peux réutiliser le même panneau pour plusieurs contenus.",
     createdAt: "2026-12-14T09:30:00Z",
@@ -61,6 +67,7 @@ export const posts: Post[] = [
   },
   {
     id: "p-5",
+    kind: "text",
     author: bob,
     content: "Pensez à utiliser l'identifiant du post comme clé dans la liste.",
     createdAt: "2026-12-14T09:40:00Z",

@@ -6,7 +6,7 @@ export interface User {
   bio: string;
 }
 
-export interface Post {
+interface PostBase {
   id: string;
   author: User;
   content: string;
@@ -14,3 +14,15 @@ export interface Post {
   likes: number;
   comments: number;
 }
+
+interface TextPost extends PostBase {
+  kind: "text";
+}
+
+interface ImagePost extends PostBase {
+  kind: "image";
+  imageUrl: string;
+  imageAlt: string;
+}
+
+export type Post = TextPost | ImagePost;
