@@ -7,9 +7,11 @@ import { PostActions } from "./PostActions";
 
 interface PostCardProps {
   post: Post;
+  onToggleLike: () => void;
+  onDelete?: (() => void) | undefined;
 }
 
-export function PostCard({ post }: PostCardProps) {
+export function PostCard({ post, onToggleLike, onDelete }: PostCardProps) {
   return (
     <article className="post-card">
       <PostHeader author={post.author} createdAt={post.createdAt} />
@@ -22,7 +24,7 @@ export function PostCard({ post }: PostCardProps) {
       ) : (
         <PostBody content={post.content} />
       )}
-      <PostActions likes={post.likes} comments={post.comments} />
+      <PostActions likes={post.likes} comments={post.comments} liked={post.likedByMe} onToggleLike={onToggleLike} onDelete={onDelete} />
     </article>
   );
 }

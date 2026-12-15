@@ -1,0 +1,48 @@
+.post-form {
+  display: grid;
+  gap: 0.75rem;
+  margin-block-end: 1rem;
+  padding: 1rem;
+  border: 1px solid currentColor;
+  border-radius: 0.75rem;
+}
+
+.field {
+  display: grid;
+  gap: 0.375rem;
+}
+
+.field textarea {
+  width: 100%;
+  padding: 0.75rem;
+  border: 1px solid currentColor;
+  border-radius: 0.5rem;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  resize: vertical;
+}
+
+.field__hint,
+.field__error {
+  margin: 0;
+  font-size: 0.875rem;
+}
+
+.field__error,
+.is-over,
+.field textarea[aria-invalid="true"] {
+  color: light-dark(#a31d35, #ff9eac);
+}
+
+.is-warning {
+  color: light-dark(#835000, #ffd782);
+}
+
+.post-form__footer {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.75rem;
+}

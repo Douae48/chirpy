@@ -13,6 +13,7 @@ interface PostBase {
   createdAt: string;
   likes: number;
   comments: number;
+  likedByMe: boolean;
 }
 
 interface TextPost extends PostBase {
@@ -26,3 +27,5 @@ interface ImagePost extends PostBase {
 }
 
 export type Post = TextPost | ImagePost;
+
+export type SortMode = "recent" | "popular";

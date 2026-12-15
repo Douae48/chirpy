@@ -3,5 +3,5 @@ interface PostBodyProps {
 }
 
 export function PostBody({ content }: PostBodyProps) {
-  return <p className="post-body">{content}</p>;
+  return <p className="post-card__body">{content}</p>;
 }

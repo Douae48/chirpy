@@ -1,0 +1,36 @@
+.feed-toolbar, .segmented {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.feed-toolbar {
+  margin-block-end: 1rem;
+}
+
+.feed-toolbar input {
+  flex: 1 1 12rem;
+  min-width: 0;
+  padding: 0.5rem;
+  border: 1px solid currentColor;
+  border-radius: 0.5rem;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+}
+
+.segmented__btn {
+  padding: 0.4rem 0.6rem;
+  border: 1px solid currentColor;
+  border-radius: 0.5rem;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
+.segmented__btn[aria-pressed="true"] {
+  background: Highlight;
+  color: HighlightText;
+}

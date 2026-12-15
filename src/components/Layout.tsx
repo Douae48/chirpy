@@ -10,9 +10,9 @@ interface LayoutProps {
 export function Layout({ header, sidebar, children }: LayoutProps) {
   return (
     <div className="layout">
-      <div className="layout-header">{header}</div>
-      <main className="layout-main">{children}</main>
-      <aside className="layout-sidebar" aria-label="Suggestions">
+      <div className="layout__header">{header}</div>
+      <main className="layout__main">{children}</main>
+      <aside className="layout__sidebar" aria-label="Suggestions">
         {sidebar}
       </aside>
     </div>
