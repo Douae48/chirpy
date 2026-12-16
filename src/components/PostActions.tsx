@@ -1,21 +1,28 @@
+import type { Post } from "../types";
 import "./PostActions.css";
 
 interface PostActionsProps {
-  likes: number;
-  comments: number;
-  liked: boolean;
+  post: Post;
+  canReact: boolean;
+  likePending: boolean;
+  favoritePending: boolean;
   onToggleLike: () => void;
-  onDelete: (() => void) | undefined;
+  onToggleFavorite: () => void;
 }
 
-export function PostActions({ likes, comments, liked, onToggleLike, onDelete }: PostActionsProps) {
+export function PostActions({
+  post, canReact, likePending, favoritePending, onToggleLike, onToggleFavorite,
+}: PostActionsProps) {
   return (
     <footer className="post-actions">
-      <button type="button" className="post-actions__btn" aria-pressed={liked} onClick={onToggleLike}>
-        <span aria-hidden="true">{liked ? "♥" : "♡"}</span> J’aime ({likes})
+      <button type="button" className="post-actions__btn" aria-pressed={post.likedByMe}
+        disabled={!canReact || likePending} onClick={onToggleLike}>
+        <span aria-hidden="true">{post.likedByMe ? "♥" : "♡"}</span> J’aime ({post.likes})
       </button>
-      <span className="post-actions__btn">Commentaires ({comments})</span>
-      {onDelete && <button type="button" className="btn btn--ghost btn--sm" onClick={onDelete}>Supprimer</button>}
+      <button type="button" className="post-actions__btn" aria-pressed={post.favoritedByMe}
+        disabled={!canReact || favoritePending} onClick={onToggleFavorite}>
+        <span aria-hidden="true">{post.favoritedByMe ? "★" : "☆"}</span> Favori
+      </button>
     </footer>
   );
 }

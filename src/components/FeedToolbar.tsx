@@ -19,6 +19,8 @@ export function FeedToolbar({ query, sortMode, onQueryChange, onSortChange }: Fe
           onClick={() => onSortChange("recent")}>Récents</button>
         <button type="button" className="segmented__btn" aria-pressed={sortMode === "popular"}
           onClick={() => onSortChange("popular")}>Populaires</button>
+        <button type="button" className="segmented__btn" aria-pressed={sortMode === "favorites"}
+          onClick={() => onSortChange("favorites")}>Favoris</button>
       </div>
     </div>
   );

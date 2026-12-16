@@ -58,3 +58,13 @@
   height: auto;
   border-radius: 0.625rem;
 }
+
+.post-edit {
+  display: grid;
+  justify-items: start;
+  gap: 0.5rem;
+}
+
+.post-edit .field {
+  width: 100%;
+}

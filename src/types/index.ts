@@ -2,30 +2,18 @@ export interface User {
   id: string;
   username: string;
   displayName: string;
-  avatarUrl: string;
   bio: string;
+  createdAt: string;
 }
 
-interface PostBase {
+export interface Post {
   id: string;
   author: User;
   content: string;
   createdAt: string;
   likes: number;
-  comments: number;
   likedByMe: boolean;
+  favoritedByMe: boolean;
 }
 
-interface TextPost extends PostBase {
-  kind: "text";
-}
-
-interface ImagePost extends PostBase {
-  kind: "image";
-  imageUrl: string;
-  imageAlt: string;
-}
-
-export type Post = TextPost | ImagePost;
-
-export type SortMode = "recent" | "popular";
+export type SortMode = "recent" | "popular" | "favorites";
