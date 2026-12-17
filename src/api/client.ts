@@ -1,11 +1,12 @@
 const apiUrl = (import.meta.env.VITE_API_URL || "http://localhost:3001").replace(/\/$/, "");
-export const hasDevToken = Boolean(import.meta.env.VITE_DEV_TOKEN);
+export const TOKEN_KEY = "chirpy.token";
 
 export async function apiFetch(path: string, options: RequestInit = {}): Promise<Response> {
   const headers = new Headers(options.headers);
   if (options.body) headers.set("Content-Type", "application/json");
-  if (import.meta.env.VITE_DEV_TOKEN) {
-    headers.set("Authorization", `Bearer ${import.meta.env.VITE_DEV_TOKEN}`);
+  const token = localStorage.getItem(TOKEN_KEY);
+  if (token) {
+    headers.set("Authorization", `Bearer ${token}`);
   }
   const response = await fetch(`${apiUrl}${path}`, { ...options, headers });
   if (!response.ok) {

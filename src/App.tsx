@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { apiJson, hasDevToken } from "./api/client";
+import { apiJson, TOKEN_KEY } from "./api/client";
 import { Feed } from "./components/Feed";
 import { FeedToolbar } from "./components/FeedToolbar";
 import { Header } from "./components/Header";
@@ -17,10 +17,11 @@ function App() {
     queryKey: ["users"],
     queryFn: ({ signal }) => apiJson<User[]>("/users", { signal }),
   });
+  const hasSession = Boolean(localStorage.getItem(TOKEN_KEY));
   const { data: currentUser, error: sessionError } = useQuery({
     queryKey: ["currentUser"],
     queryFn: ({ signal }) => apiJson<User>("/auth/me", { signal }),
-    enabled: hasDevToken,
+    enabled: hasSession,
     retry: false,
   });
   const createPost = useCreatePost();
@@ -56,7 +57,7 @@ function App() {
         )
       }
     >
-      {!hasDevToken && <p>Configure le jeton de développement pour publier et réagir.</p>}
+      {!hasSession && <p>La connexion sera disponible à la prochaine étape.</p>}
       {sessionError && <p role="alert">Session : {sessionError.message}</p>}
       {currentUser && <NewPostForm onCreate={async (content) => { await createPost.mutateAsync(content); }} />}
       <FeedToolbar query={query} onQueryChange={setQuery} sortMode={sortMode} onSortChange={setSortMode} />
