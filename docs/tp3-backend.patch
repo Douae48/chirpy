@@ -1,13 +1,307 @@
+diff --git a/.gitignore b/.gitignore
+index c744b43..b5ae4ec 100644
+--- a/.gitignore
++++ b/.gitignore
+@@ -3,3 +3,6 @@ dist/
+ .env
+ .env.*
+ !.env.example
++
++*.sqlite
++*.sqlite-*
+diff --git a/package-lock.json b/package-lock.json
+index a9d8133..f123dc3 100644
+--- a/package-lock.json
++++ b/package-lock.json
+@@ -17,7 +17,7 @@
+         "@types/cors": "^2.8.17",
+         "@types/express": "^4.17.21",
+         "@types/jsonwebtoken": "^9.0.7",
+-        "@types/node": "^20.14.0",
++        "@types/node": "^22.20.8",
+         "tsx": "^4.19.2",
+         "typescript": "^5.6.3"
+       }
+@@ -554,9 +554,9 @@
+       "license": "MIT"
+     },
+     "node_modules/@types/node": {
+-      "version": "20.19.39",
+-      "resolved": "https://registry.npmjs.org/@types/node/-/node-20.19.39.tgz",
+-      "integrity": "sha512-orrrD74MBUyK8jOAD/r0+lfa1I2MO6I+vAkmAWzMYbCcgrN4lCrmK52gRFQq/JRxfYPfonkr4b0jcY7Olqdqbw==",
++      "version": "22.20.8",
++      "resolved": "https://registry.npmjs.org/@types/node/-/node-22.20.8.tgz",
++      "integrity": "sha512-HIbu2jGjtyPQptTmB/D/rtGXwdz5ZRxQ9AkMJCT/t7jNNg/+91X+pOBGV9/PC1Qt78QXrnptUfkssoDQyWgsAA==",
+       "dev": true,
+       "license": "MIT",
+       "dependencies": {
+diff --git a/package.json b/package.json
+index 396acb9..bdf324c 100644
+--- a/package.json
++++ b/package.json
+@@ -20,7 +20,7 @@
+     "@types/cors": "^2.8.17",
+     "@types/express": "^4.17.21",
+     "@types/jsonwebtoken": "^9.0.7",
+-    "@types/node": "^20.14.0",
++    "@types/node": "^22.20.8",
+     "tsx": "^4.19.2",
+     "typescript": "^5.6.3"
+   }
+diff --git a/src/data/seed.ts b/src/data/seed.ts
+index 5f4b7ce..9a3bc9b 100644
+--- a/src/data/seed.ts
++++ b/src/data/seed.ts
+@@ -24,9 +24,6 @@ function daysAgo(n: number): string {
+ }
+ 
+ export function seed(): void {
+-  store.users.clear();
+-  store.usersByUsername.clear();
+-  store.posts.clear();
+ 
+   const alice = makeUser("alice", "alice123", "Alice Martin", "Dev front-end. Curieuse de tout.");
+   const bob = makeUser("bob", "bob123", "Bob Durand", "Back-end Java. Fan de concurrence.");
+@@ -38,8 +35,7 @@ export function seed(): void {
+   );
+ 
+   for (const u of [alice, bob, charlie]) {
+-    store.users.set(u.id, u);
+-    store.usersByUsername.set(u.username, u.id);
++    store.insertUser(u);
+   }
+ 
+   const posts: Array<Omit<Post, "id">> = [
+@@ -137,9 +133,9 @@ export function seed(): void {
+ 
+   for (const p of posts) {
+     const id = crypto.randomUUID();
+-    store.posts.set(id, { id, ...p });
++    store.savePost({ id, ...p });
+   }
+ 
+   // eslint-disable-next-line no-console
+-  console.log(`[seed] ${store.users.size} users, ${store.posts.size} posts chargés.`);
++  console.log(`[seed] ${store.listUsers().length} users, ${store.listPosts().length} posts chargés.`);
+ }
+diff --git a/src/data/store.ts b/src/data/store.ts
+index cfe7a32..31b7465 100644
+--- a/src/data/store.ts
++++ b/src/data/store.ts
+@@ -1,17 +1,89 @@
++import { DatabaseSync } from "node:sqlite";
+ import type { Post, User } from "../types.js";
+ 
+-export interface Store {
+-  users: Map<string, User>;
+-  usersByUsername: Map<string, string>;
+-  posts: Map<string, Post>;
+-}
++const db = new DatabaseSync(process.env.CHIRPY_DB_PATH ?? "chirpy.sqlite");
++db.exec(`
++  PRAGMA foreign_keys = ON;
++  PRAGMA busy_timeout = 5000;
++  CREATE TABLE IF NOT EXISTS users (
++    id TEXT PRIMARY KEY,
++    username TEXT NOT NULL UNIQUE,
++    displayName TEXT NOT NULL,
++    passwordHash TEXT NOT NULL,
++    bio TEXT NOT NULL,
++    createdAt TEXT NOT NULL
++  );
++  CREATE TABLE IF NOT EXISTS posts (
++    id TEXT PRIMARY KEY,
++    authorId TEXT NOT NULL REFERENCES users(id),
++    content TEXT NOT NULL,
++    createdAt TEXT NOT NULL,
++    likedBy TEXT NOT NULL,
++    favoritedBy TEXT NOT NULL
++  );
++`);
++
++type PostRow = Omit<Post, "likedBy" | "favoritedBy"> & {
++  likedBy: string;
++  favoritedBy: string;
++};
+ 
+-export function createStore(): Store {
++function decodePost(row: PostRow): Post {
+   return {
+-    users: new Map(),
+-    usersByUsername: new Map(),
+-    posts: new Map(),
++    ...row,
++    likedBy: JSON.parse(row.likedBy) as string[],
++    favoritedBy: JSON.parse(row.favoritedBy) as string[],
+   };
+ }
+ 
+-export const store = createStore();
++const userById = db.prepare("SELECT * FROM users WHERE id = ?");
++const userByUsername = db.prepare("SELECT * FROM users WHERE username = ?");
++const listUsers = db.prepare("SELECT * FROM users ORDER BY rowid");
++const insertUser = db.prepare("INSERT INTO users VALUES (?, ?, ?, ?, ?, ?)");
++const listPosts = db.prepare("SELECT * FROM posts ORDER BY createdAt DESC");
++const postById = db.prepare("SELECT * FROM posts WHERE id = ?");
++const savePost = db.prepare(`
++  INSERT INTO posts VALUES (?, ?, ?, ?, ?, ?)
++  ON CONFLICT(id) DO UPDATE SET content = excluded.content,
++    likedBy = excluded.likedBy, favoritedBy = excluded.favoritedBy
++`);
++const deletePost = db.prepare("DELETE FROM posts WHERE id = ?");
++
++export const store = {
++  getUser(id: string) {
++    return userById.get(id) as User | undefined;
++  },
++  getUserByUsername(username: string) {
++    return userByUsername.get(username) as User | undefined;
++  },
++  listUsers() {
++    return listUsers.all() as unknown as User[];
++  },
++  insertUser(user: User) {
++    insertUser.run(user.id, user.username, user.displayName, user.passwordHash, user.bio, user.createdAt);
++  },
++  listPosts() {
++    return (listPosts.all() as unknown as PostRow[]).map(decodePost);
++  },
++  getPost(id: string) {
++    const row = postById.get(id) as PostRow | undefined;
++    return row && decodePost(row);
++  },
++  savePost(post: Post) {
++    savePost.run(post.id, post.authorId, post.content, post.createdAt,
++      JSON.stringify(post.likedBy), JSON.stringify(post.favoritedBy ?? []));
++  },
++  deletePost(id: string) {
++    deletePost.run(id);
++  },
++  seedIfEmpty(seed: () => void) {
++    db.exec("BEGIN IMMEDIATE");
++    try {
++      if (!db.prepare("SELECT 1 FROM users LIMIT 1").get()) seed();
++      db.exec("COMMIT");
++    } catch (error) {
++      db.exec("ROLLBACK");
++      throw error;
++    }
++  },
++};
+diff --git a/src/routes/auth.ts b/src/routes/auth.ts
+index 2d19357..34264e3 100644
+--- a/src/routes/auth.ts
++++ b/src/routes/auth.ts
+@@ -34,7 +34,7 @@ router.post("/register", (req, res) => {
+     return;
+   }
+   const { username, password, displayName } = parsed.data;
+-  if (store.usersByUsername.has(username.toLowerCase())) {
++  if (store.getUserByUsername(username.toLowerCase())) {
+     res.status(409).json({ error: "Nom d'utilisateur déjà pris" });
+     return;
+   }
+@@ -46,8 +46,7 @@ router.post("/register", (req, res) => {
+     bio: "",
+     createdAt: new Date().toISOString(),
+   };
+-  store.users.set(user.id, user);
+-  store.usersByUsername.set(user.username, user.id);
++  store.insertUser(user);
+   const token = signToken({ sub: user.id, username: user.username });
+   res.status(201).json({ token, user: toPublicUser(user) });
+ });
+@@ -59,8 +58,7 @@ router.post("/login", (req, res) => {
+     return;
+   }
+   const { username, password } = parsed.data;
+-  const userId = store.usersByUsername.get(username.toLowerCase());
+-  const user = userId ? store.users.get(userId) : undefined;
++  const user = store.getUserByUsername(username.toLowerCase());
+   if (!user || user.passwordHash !== hash(password)) {
+     res.status(401).json({ error: "Identifiants invalides" });
+     return;
+@@ -70,7 +68,7 @@ router.post("/login", (req, res) => {
+ });
+ 
+ router.get("/me", optionalAuth, requireAuth, (req, res) => {
+-  const user = store.users.get(req.auth!.sub);
++  const user = store.getUser(req.auth!.sub);
+   if (!user) {
+     res.status(401).json({ error: "Utilisateur introuvable" });
+     return;
 diff --git a/src/routes/posts.ts b/src/routes/posts.ts
-index 056931a..dcc43ed 100644
+index 056931a..3668634 100644
 --- a/src/routes/posts.ts
 +++ b/src/routes/posts.ts
-@@ -86,4 +86,56 @@ router.post("/:id/like", optionalAuth, requireAuth, (req, res) => {
+@@ -16,10 +16,9 @@ const createPostSchema = z.object({
+ });
+ 
+ router.get("/", optionalAuth, (req, res) => {
+-  const posts = Array.from(store.posts.values())
+-    .sort((a, b) => b.createdAt.localeCompare(a.createdAt))
++  const posts = store.listPosts()
+     .map((p) => {
+-      const author = store.users.get(p.authorId);
++      const author = store.getUser(p.authorId);
+       if (!author) {
+         throw new Error(`auteur ${p.authorId} introuvable`);
+       }
+@@ -29,12 +28,12 @@ router.get("/", optionalAuth, (req, res) => {
+ });
+ 
+ router.get("/:id", optionalAuth, (req, res) => {
+-  const post = store.posts.get(req.params.id);
++  const post = store.getPost(req.params.id);
+   if (!post) {
+     res.status(404).json({ error: "Post introuvable" });
+     return;
+   }
+-  const author = store.users.get(post.authorId);
++  const author = store.getUser(post.authorId);
+   if (!author) {
+     res.status(500).json({ error: "Auteur manquant" });
+     return;
+@@ -49,7 +48,7 @@ router.post("/", optionalAuth, requireAuth, (req, res) => {
+     return;
+   }
+   const authorId = req.auth!.sub;
+-  const author = store.users.get(authorId);
++  const author = store.getUser(authorId);
+   if (!author) {
+     res.status(401).json({ error: "Utilisateur introuvable" });
+     return;
+@@ -61,17 +60,17 @@ router.post("/", optionalAuth, requireAuth, (req, res) => {
+     createdAt: new Date().toISOString(),
+     likedBy: [],
+   };
+-  store.posts.set(post.id, post);
++  store.savePost(post);
+   res.status(201).json(toPostView(post, author, authorId));
+ });
+ 
+ router.post("/:id/like", optionalAuth, requireAuth, (req, res) => {
+-  const post = store.posts.get(req.params.id);
++  const post = store.getPost(req.params.id);
+   if (!post) {
+     res.status(404).json({ error: "Post introuvable" });
+     return;
+   }
+-  const author = store.users.get(post.authorId);
++  const author = store.getUser(post.authorId);
+   if (!author) {
+     res.status(500).json({ error: "Auteur manquant" });
+     return;
+@@ -83,7 +82,62 @@ router.post("/:id/like", optionalAuth, requireAuth, (req, res) => {
+   } else {
+     post.likedBy.push(userId);
+   }
++  store.savePost(post);
    res.json(toPostView(post, author, userId));
  });
  
 +router.delete("/:id", optionalAuth, requireAuth, (req, res) => {
-+  const post = store.posts.get(req.params.id);
++  const post = store.getPost(req.params.id);
 +  if (!post) {
 +    res.status(404).json({ error: "Post introuvable" });
 +    return;
@@ -16,12 +310,12 @@ index 056931a..dcc43ed 100644
 +    res.status(403).json({ error: "Seul l’auteur peut supprimer ce post" });
 +    return;
 +  }
-+  store.posts.delete(post.id);
++  store.deletePost(post.id);
 +  res.sendStatus(204);
 +});
 +
 +router.patch("/:id", optionalAuth, requireAuth, (req, res) => {
-+  const post = store.posts.get(req.params.id);
++  const post = store.getPost(req.params.id);
 +  if (!post) {
 +    res.status(404).json({ error: "Post introuvable" });
 +    return;
@@ -35,17 +329,18 @@ index 056931a..dcc43ed 100644
 +    res.status(400).json({ error: parsed.error.issues[0]?.message ?? "Payload invalide" });
 +    return;
 +  }
-+  const author = store.users.get(post.authorId);
++  const author = store.getUser(post.authorId);
 +  if (!author) {
 +    res.status(500).json({ error: "Auteur manquant" });
 +    return;
 +  }
 +  post.content = parsed.data.content;
++  store.savePost(post);
 +  res.json(toPostView(post, author, req.auth!.sub));
 +});
 +
 +router.post("/:id/favorite", optionalAuth, requireAuth, (req, res) => {
-+  const post = store.posts.get(req.params.id);
++  const post = store.getPost(req.params.id);
 +  if (!post) {
 +    res.status(404).json({ error: "Post introuvable" });
 +    return;
@@ -55,25 +350,50 @@ index 056931a..dcc43ed 100644
 +  post.favoritedBy = favorites.includes(userId)
 +    ? favorites.filter((id) => id !== userId)
 +    : [...favorites, userId];
++  store.savePost(post);
 +  res.sendStatus(204);
 +});
 +
  export default router;
 diff --git a/src/routes/users.ts b/src/routes/users.ts
-index 751dac0..7fce91f 100644
+index 751dac0..1cd58c0 100644
 --- a/src/routes/users.ts
 +++ b/src/routes/users.ts
-@@ -4,6 +4,10 @@ import { toPublicUser } from "../views.js";
+@@ -4,8 +4,12 @@ import { toPublicUser } from "../views.js";
  
  const router = Router();
  
 +router.get("/", (_req, res) => {
-+  res.json(Array.from(store.users.values(), toPublicUser));
++  res.json(store.listUsers().map(toPublicUser));
 +});
 +
  router.get("/:id", (req, res) => {
-   const user = store.users.get(req.params.id);
+-  const user = store.users.get(req.params.id);
++  const user = store.getUser(req.params.id);
    if (!user) {
+     res.status(404).json({ error: "Utilisateur introuvable" });
+     return;
+diff --git a/src/server.ts b/src/server.ts
+index f3014db..99746e3 100644
+--- a/src/server.ts
++++ b/src/server.ts
+@@ -1,6 +1,7 @@
+ import cors from "cors";
+ import express from "express";
+ import { seed } from "./data/seed.js";
++import { store } from "./data/store.js";
+ import { artificialDelay } from "./middleware/delay.js";
+ import authRoutes from "./routes/auth.js";
+ import postsRoutes from "./routes/posts.js";
+@@ -33,7 +34,7 @@ app.use((err: unknown, _req: express.Request, res: express.Response, _next: expr
+   res.status(500).json({ error: "Erreur serveur" });
+ });
+ 
+-seed();
++store.seedIfEmpty(seed);
+ app.listen(PORT, () => {
+   // eslint-disable-next-line no-console
+   console.log(`Chirpy backend prêt sur http://localhost:${PORT}`);
 diff --git a/src/types.ts b/src/types.ts
 index fc97074..ae50b2a 100644
 --- a/src/types.ts

@@ -16,7 +16,7 @@ $env:DELAY_MS = '400'
 npm run dev
 ```
 
-Le patch ajoute la liste des utilisateurs et les routes pour modifier, supprimer et marquer un post en favori. Le stockage en mémoire du cours conserve les changements entre deux chargements de la page. Un redémarrage du backend restaure les données de départ.
+Le patch ajoute la liste des utilisateurs et les routes pour modifier, supprimer et marquer un post en favori. Le backend utilise SQLite via Node.js 22.13 ou ultérieur. Il crée le fichier chirpy.sqlite et charge les exemples une seule fois. Les comptes, posts, likes et favoris survivent à un redémarrage. CHIRPY_DB_PATH permet de choisir un autre fichier.
 
 ## Démarrer Chirpy
 
@@ -30,7 +30,7 @@ npm ci
 npm run dev
 ```
 
-`.env.local` est ignoré par Git. Recrée ce fichier après un redémarrage du backend, car les utilisateurs de démonstration reçoivent de nouveaux identifiants.
+`.env.local` est ignoré par Git. Sur le TP 4, conserve uniquement VITE_API_URL dans .env.local et connecte-toi depuis la page /login.
 
 - [Version TanStack Query](http://localhost:5173/)
 - [Version useEffect](http://localhost:5173/?version=1) — lecture seule, avec annulation au démontage.
