@@ -27,3 +27,6 @@
   font-size: 14px;
   color: var(--c-text-muted);
 }
+
+.header__nav { margin-inline-start: auto; display: flex; flex-wrap: wrap; align-items: center; gap: .75rem; }
+.header__nav .active { font-weight: 700; }
