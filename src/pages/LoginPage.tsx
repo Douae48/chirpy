@@ -1,6 +1,6 @@
 import { useState } from "react";
 import type { FormEvent } from "react";
-import { Navigate, useLocation } from "react-router";
+import { Link, Navigate, useLocation } from "react-router";
 import type { Location } from "react-router";
 import { Field } from "../components/Field";
 import { Header } from "../components/Header";
@@ -48,6 +48,7 @@ export function LoginPage() {
         {error && <p role="alert">{error}</p>}
         <button className="btn btn--primary" disabled={pending}>Se connecter</button>
       </form>
+      <p>Pas encore de compte ? <Link to="/register">Créer un compte</Link></p>
     </Layout>
   );
 }

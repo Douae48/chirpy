@@ -1,3 +1,4 @@
+import { Link } from "react-router";
 import type { User } from "../types";
 import { Avatar } from "./Avatar";
 
@@ -12,7 +13,7 @@ export function SuggestionRow({ user, followed, onToggleFollow }: SuggestionRowP
     <li className="user-row">
       <Avatar user={user} size={32} />
       <div className="user-row__meta">
-        <strong className="user-row__name">{user.displayName}</strong>
+        <Link className="user-row__name" to={`/profile/${encodeURIComponent(user.username)}`}>{user.displayName}</Link>
         <span className="user-row__handle">@{user.username}</span>
       </div>
       <button type="button" className="btn btn--outline btn--sm" aria-pressed={followed}
